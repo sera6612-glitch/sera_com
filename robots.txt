@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://sera-com-omega.vercel.app/sitemap/xml
