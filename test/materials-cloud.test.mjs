@@ -50,4 +50,19 @@ test('missing cloud storage returns a readable setup error',async()=>{
   const result=await invoke(materialsHandler,{});
   assert.equal(result.status,503);
   assert.match(result.data.error,/Vercel/);
+  assert.match(result.data.error,/BLOB_READ_WRITE_TOKEN/);
+});
+test('upload preflight distinguishes missing storage, missing password, and wrong password',async()=>{
+  const body={type:'materials.check-upload',metadata};
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  assert.equal((await invoke(uploadHandler,body)).status,503);
+  process.env.BLOB_READ_WRITE_TOKEN='vercel_blob_rw_teststore_testsecret';
+  delete process.env.MATERIALS_ADMIN_PASSWORD;
+  const missingPassword=await invoke(uploadHandler,body);
+  assert.equal(missingPassword.status,503);
+  assert.match(missingPassword.data.error,/비밀번호/);
+  process.env.MATERIALS_ADMIN_PASSWORD='test-password';
+  assert.equal((await invoke(uploadHandler,body,'Bearer wrong')).status,401);
+  assert.equal((await invoke(uploadHandler,body,'Bearer test-password')).status,200);
+  assert.equal((await invoke(uploadHandler,{...body,metadata:{...metadata,filename:'bad.exe'}},'Bearer test-password')).status,400);
 });

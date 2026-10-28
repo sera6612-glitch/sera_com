@@ -6,6 +6,11 @@ export default async function handler(req,res) {
   try {
     requireStorage();
     const body = await readBody(req);
+    if (body.type === 'materials.check-upload') {
+      requireAdmin(req);
+      validateMetadata(body.metadata);
+      return reply(res,200,{ready:true});
+    }
     const result = await handleUpload({
       request:req, body,
       onBeforeGenerateToken:async (pathname,clientPayload) => {

@@ -1,6 +1,13 @@
 import { upload } from '@vercel/blob/client';
 
 window.uploadMaterialToCloud = async function(file,metadata,password,onProgress) {
+  // The Blob SDK hides token endpoint error responses. Check our prerequisites
+  // first so the teacher sees the actual setup or password error.
+  const check = await fetch('/api/materials-upload',{
+    method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${password}`},
+    body:JSON.stringify({type:'materials.check-upload',metadata}),
+  });
+  await window.readMaterialsResponse(check);
   const pathname = `materials/files/${crypto.randomUUID()}/${file.name}`;
   let blob;
   try {
