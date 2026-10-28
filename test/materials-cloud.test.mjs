@@ -119,3 +119,61 @@ test('OIDC-only project can list materials and authorize a restricted upload wit
     await agent.close();
   }
 });
+
+test('cloud edit, file replacement and deletion preserve IDs and block delayed registration from restoring old data',async()=>{
+ const original={...process.env};const originalFetch=globalThis.fetch;
+ const dispatcher=getGlobalDispatcher();const agent=new MockAgent();agent.disableNetConnect();setGlobalDispatcher(agent);
+ const records=new Map();const files=new Map();const removed=[];
+ const id='67ad135c-80ca-4c6b-824e-01bc0b17feef';
+ const replacementId='a23d135c-80ca-4c6b-824e-01bc0b17feef';
+ const firstPath=`materials/files/${id}/data.csv`;
+ const nextPath=`materials/files/${replacementId}/replacement.csv`;
+ const metaPath=`materials/records/${id}.json`;
+ function blobInfo(pathname,size=20){return {pathname,size,url:`https://teststore.public.blob.vercel-storage.com/${pathname}`,downloadUrl:`https://teststore.public.blob.vercel-storage.com/${pathname}?download=1`,uploadedAt:'2026-10-28T01:00:00.000Z',contentType:'application/octet-stream'};}
+ files.set(firstPath,blobInfo(firstPath));files.set(nextPath,blobInfo(nextPath));
+ try{
+  process.env.BLOB_READ_WRITE_TOKEN='vercel_blob_rw_teststore_testsecret';delete process.env.BLOB_STORE_ID;delete process.env.VERCEL_OIDC_TOKEN;
+  process.env.MATERIALS_ADMIN_PASSWORD='test-password';
+  const control=agent.get('https://vercel.com');
+  control.intercept({path:/^\/api\/blob\?/,method:'GET'}).reply(options=>{
+   const query=new URL('https://vercel.com'+options.path).searchParams;
+   if(query.has('url')){
+    const location=query.get('url');const info=files.get(location) || (records.has(location)?blobInfo(location):null);
+    return info?{statusCode:200,data:info}:{statusCode:404,data:{error:{code:'not_found',message:'not found'}}};
+   }
+   return {statusCode:200,data:{blobs:[...records.keys()].map(key=>blobInfo(key)),hasMore:false}};
+  }).persist();
+  control.intercept({path:/^\/api\/blob\/\?pathname=/,method:'PUT'}).reply(options=>{
+   const key=new URL('https://vercel.com'+options.path).searchParams.get('pathname');
+   const headers=options.headers;
+   if(records.has(key) && headers['x-allow-overwrite']!=='1')return {statusCode:400,data:{error:{code:'bad_request',message:'Blob already exists'}}};
+   records.set(key,JSON.parse(options.body));return {statusCode:200,data:blobInfo(key)};
+  }).persist();
+  control.intercept({path:'/api/blob/delete',method:'POST'}).reply(options=>{
+   for(const location of JSON.parse(options.body).urls){removed.push(location);files.delete(location);}
+   return {statusCode:200,data:{}};
+  }).persist();
+  globalThis.fetch=async url=>{
+   const key=new URL(url).pathname.slice(1);return new Response(JSON.stringify(records.get(key)),{status:records.has(key)?200:404,headers:{'Content-Type':'application/json'}});
+  };
+  const auth='Bearer test-password';
+  const first={pathname:firstPath,title:'수업 1',category:'파이썬',filename:'data.csv'};
+  assert.equal((await invoke(materialsHandler,first,auth)).status,201);
+  assert.equal((await invoke(materialsHandler,{id,title:'수정한 수업',category:'엑셀'},undefined,'PATCH')).status,401);
+  const edit=await invoke(materialsHandler,{id,title:'수정한 수업',category:'엑셀'},auth,'PATCH');assert.equal(edit.status,200,JSON.stringify(edit.data));
+  assert.equal(edit.data.filename,'data.csv');assert.equal(edit.data.id,id);
+  assert.equal((await invoke(materialsHandler,first,auth)).data.title,'수정한 수업');
+  const replace=await invoke(materialsHandler,{id,title:'교체한 수업',category:'엑셀',pathname:nextPath,filename:'replacement.csv'},auth,'PATCH');
+  assert.equal(replace.status,200,JSON.stringify(replace.data));assert.equal(replace.data.id,id);assert.equal(replace.data.filename,'replacement.csv');assert.ok(removed.includes(firstPath));
+  assert.equal((await invoke(materialsHandler,{id},undefined,'DELETE')).status,401);
+  assert.equal((await invoke(materialsHandler,{id},auth,'DELETE')).status,200);assert.ok(removed.includes(nextPath));assert.equal(records.get(metaPath).deleted,true);
+  assert.deepEqual((await invoke(materialsHandler,undefined,undefined,'GET')).data,[]);
+  // Simulate an old upload finishing after deletion. Its tombstone must win.
+  files.set(firstPath,blobInfo(firstPath));
+  assert.equal((await invoke(materialsHandler,first,auth)).status,410);assert.equal(records.get(metaPath).deleted,true);
+  assert.equal((await invoke(materialsHandler,{id:'../bad'},auth,'DELETE')).status,400);
+ }finally{
+  globalThis.fetch=originalFetch;setGlobalDispatcher(dispatcher);await agent.close();
+  for(const name of ['BLOB_READ_WRITE_TOKEN','BLOB_STORE_ID','VERCEL_OIDC_TOKEN','MATERIALS_ADMIN_PASSWORD'])if(original[name]===undefined)delete process.env[name];else process.env[name]=original[name];
+ }
+});

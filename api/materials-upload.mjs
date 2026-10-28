@@ -1,6 +1,6 @@
 import { handleUpload, handleUploadPresigned } from '@vercel/blob/client';
 import { issueSignedToken } from '@vercel/blob';
-import { maximumSize, readBody, registerMaterial, reply, reportError, requireAdmin, requireStorage, validateMetadata, validatePath } from '../lib/materials-cloud.mjs';
+import { maximumSize, readBody, registerMaterial, reply, reportError, requireAdmin, requireStorage, uploadMetadata, validatePath } from '../lib/materials-cloud.mjs';
 
 export default async function handler(req,res) {
   if (req.method !== 'POST') return reply(res,405,{error:'지원하지 않는 요청입니다.'});
@@ -9,7 +9,7 @@ export default async function handler(req,res) {
     const body = await readBody(req);
     if (body.type === 'materials.check-upload') {
       requireAdmin(req);
-      validateMetadata(body.metadata);
+      uploadMetadata(body.metadata);
       if (!process.env.BLOB_WEBHOOK_PUBLIC_KEY && !process.env.BLOB_READ_WRITE_TOKEN) {
         throw Object.assign(new Error('저장소의 BLOB_WEBHOOK_PUBLIC_KEY 연결 설정이 누락됐습니다.'),{status:503});
       }
@@ -20,7 +20,7 @@ export default async function handler(req,res) {
         request:req, body,
         getSignedToken:async (pathname,clientPayload) => {
           requireAdmin(req);
-          const metadata=validateMetadata(JSON.parse(clientPayload || '{}'));
+          const metadata=uploadMetadata(JSON.parse(clientPayload || '{}'));
           validatePath(pathname,metadata.filename);
           const restrictions={
             allowedContentTypes:['application/octet-stream'], maximumSizeInBytes:maximumSize,
@@ -30,7 +30,8 @@ export default async function handler(req,res) {
           return {token,urlOptions:{...restrictions,addRandomSuffix:false,allowOverwrite:false,tokenPayload:JSON.stringify(metadata)}};
         },
         onUploadCompleted:async ({blob,tokenPayload}) => {
-          await registerMaterial(blob.pathname,JSON.parse(tokenPayload || '{}'));
+          const metadata=uploadMetadata(JSON.parse(tokenPayload || '{}'));
+          if(!metadata.replacementFor)await registerMaterial(blob.pathname,metadata);
         },
       });
       return reply(res,200,result);
@@ -42,7 +43,7 @@ export default async function handler(req,res) {
       request:req, body,
       onBeforeGenerateToken:async (pathname,clientPayload) => {
         requireAdmin(req);
-        const metadata = validateMetadata(JSON.parse(clientPayload || '{}'));
+        const metadata = uploadMetadata(JSON.parse(clientPayload || '{}'));
         validatePath(pathname,metadata.filename);
         return {
           allowedContentTypes:['application/octet-stream'], maximumSizeInBytes:maximumSize,
@@ -52,7 +53,8 @@ export default async function handler(req,res) {
       },
       // The SDK verifies the callback signature; it does not use an admin password.
       onUploadCompleted:async ({blob,tokenPayload}) => {
-        await registerMaterial(blob.pathname,JSON.parse(tokenPayload || '{}'));
+        const metadata=uploadMetadata(JSON.parse(tokenPayload || '{}'));
+        if(!metadata.replacementFor)await registerMaterial(blob.pathname,metadata);
       },
     });
     reply(res,200,result);

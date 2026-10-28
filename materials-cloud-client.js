@@ -27,8 +27,8 @@ window.uploadMaterialToCloud = async function(file,metadata,password,onProgress)
   // Register immediately as well as in the signed callback, so a slow webhook
   // does not prevent the teacher from seeing the uploaded file.
   const response = await fetch('/api/materials',{
-    method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${password}`},
-    body:JSON.stringify({...metadata,pathname:blob.pathname}),
+    method:metadata.replacementFor?'PATCH':'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${password}`},
+    body:JSON.stringify({...metadata,id:metadata.replacementFor,pathname:blob.pathname}),
   });
-  await window.readMaterialsResponse(response);
+  return await window.readMaterialsResponse(response);
 };
