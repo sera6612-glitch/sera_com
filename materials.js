@@ -3,6 +3,18 @@ const status=document.querySelector('#materials-status');
 const search=document.querySelector('#materials-search');
 const filter=document.querySelector('#materials-filter');
 let materials=[];
+const connectionMessage='자료 저장 서버에 연결되지 않았습니다. 홈페이지 운영자가 자료실 서버와 저장 공간을 연결해야 합니다.';
+async function readMaterialsResponse(response){
+ const text=await response.text();
+ let data;
+ try{data=JSON.parse(text);}catch{
+  if(response.status===413)throw Error('파일이 서버의 업로드 용량 제한을 초과했습니다. 더 작은 파일로 시도해 주세요.');
+  if(response.status>=500)throw Error('자료실 서버에서 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+  throw Error(connectionMessage);
+ }
+ if(!response.ok)throw Error(typeof data?.error==='string'?data.error:'자료를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+ return data;
+}
 function render(){
  const query=search.value.trim().toLocaleLowerCase();
  const selected=materials.filter(item=>(!filter.value || item.category===filter.value) && `${item.title} ${item.filename} ${item.category}`.toLocaleLowerCase().includes(query));
@@ -19,9 +31,9 @@ function render(){
  status.textContent=selected.length?`${selected.length}개의 자료`:(materials.length?'검색 결과가 없습니다.':'등록된 수업 자료가 없습니다. 자료가 등록되면 이곳에서 다운로드할 수 있습니다.');
 }
 async function refresh(){
- try { const response=await fetch('/api/materials');if(!response.ok)throw Error();const data=await response.json();if(!Array.isArray(data))throw Error();materials=data;
+ try { const response=await fetch('/api/materials');const data=await readMaterialsResponse(response);if(!Array.isArray(data))throw Error(connectionMessage);materials=data;
  const previous=filter.value;filter.replaceChildren(new Option('전체 교육과정',''));for(const category of [...new Set(materials.map(item=>item.category))].sort())filter.add(new Option(category,category));filter.value=previous;render();
- }catch{status.textContent='자료실에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';}
+ }catch(error){status.textContent=error instanceof TypeError?'자료실에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.':error.message;}
 }
 search.addEventListener('input',render);filter.addEventListener('change',render);
 document.querySelector('#materials-retry').addEventListener('click',refresh);
@@ -29,6 +41,6 @@ document.querySelector('#materials-upload').addEventListener('submit',async even
  event.preventDefault();const form=event.currentTarget;const message=document.querySelector('#upload-status');const button=form.querySelector('button');const file=form.elements.file.files[0];
  if(!file || file.size===0 || file.size>20*1024*1024){message.textContent='내용이 있는 20MB 이하 파일을 선택해 주세요.';return;}
  button.disabled=true;message.textContent='자료를 업로드하고 있습니다…';
- try{const response=await fetch('/api/materials',{method:'POST',headers:{'Content-Type':'application/octet-stream','Authorization':`Bearer ${form.elements.password.value}`,'X-File-Name':encodeURIComponent(file.name),'X-Material-Title':encodeURIComponent(form.elements.title.value),'X-Material-Category':encodeURIComponent(form.elements.category.value)},body:file});const result=await response.json();if(!response.ok)throw Error(result.error);form.reset();message.textContent='자료가 등록되었습니다. 교육생이 바로 다운로드할 수 있습니다.';await refresh();}catch(error){message.textContent=error.message==='Failed to fetch'?'연결이 끊겼습니다. 등록 여부를 확인한 후 다시 시도해 주세요.':error.message;}finally{button.disabled=false;}
+ try{const response=await fetch('/api/materials',{method:'POST',headers:{'Content-Type':'application/octet-stream','Authorization':`Bearer ${form.elements.password.value}`,'X-File-Name':encodeURIComponent(file.name),'X-Material-Title':encodeURIComponent(form.elements.title.value),'X-Material-Category':encodeURIComponent(form.elements.category.value)},body:file});await readMaterialsResponse(response);form.reset();message.textContent='자료가 등록되었습니다. 교육생이 바로 다운로드할 수 있습니다.';await refresh();}catch(error){message.textContent=error.message==='Failed to fetch'?'연결이 끊겼습니다. 등록 여부를 확인한 후 다시 시도해 주세요.':error.message;}finally{button.disabled=false;}
 });
 refresh();
