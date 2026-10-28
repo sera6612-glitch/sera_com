@@ -31,4 +31,11 @@ Sites 제작 스킬은 확인했으나 해당 설치의 project-setup/portable.m
 
 파일은 기본적으로 `data/materials/`에 영구 저장됩니다. `MATERIALS_DIR`로 별도 디스크 경로를 지정할 수 있습니다. 실제 운영은 HTTPS와 영구 디스크를 지원하는 Node.js 서버에서 실행하고 이 폴더를 백업하세요. 외부 접속 시 `HOST=0.0.0.0`, 필요 시 `PORT`를 지정합니다. 업로드는 파일당 20MB이며 실행파일과 HTML 등은 차단합니다. 관리자 비밀번호를 아는 사람만 파일을 올릴 수 있고 등록된 모든 자료는 공개됩니다.
 
-**현재 Vercel 정적 배포에는 서버 및 영구 저장 기능이 연결되어 있지 않습니다.** 정적 파일만 배포하면 업로드·다운로드 API가 동작하지 않습니다. 운영 공개를 위해 영구 디스크가 있는 Node.js 호스팅으로 연결하거나, 별도 클라우드 저장소와 서버 API 연동이 필요합니다. 이번 변경은 원격 배포를 수행하지 않습니다.
+### Vercel 온라인 자료실
+Vercel에서는 로컬 디스크 대신 Public Vercel Blob을 사용합니다. 프로젝트에 연결한 저장소의 `BLOB_READ_WRITE_TOKEN`과 직접 설정한 `MATERIALS_ADMIN_PASSWORD`가 Production 환경에 있어야 합니다. 환경변수 변경 후 다시 배포하세요. 비밀값을 코드나 Git에 저장하지 마세요.
+
+`npm run build`가 공개 파일만 `public/`에 복사하고 브라우저 업로드 도구를 생성합니다. `vercel.json`은 이 결과물과 `api/`의 서버 기능을 함께 배포하도록 설정합니다. Vercel 프로젝트의 Framework Preset은 Other로 두고 별도 설정이 있다면 Build Command는 `npm run build`, Output Directory는 `public`으로 맞추세요.
+
+20MB까지의 자료는 관리자 인증을 거쳐 브라우저에서 Blob으로 직접 업로드됩니다. 파일은 `materials/files/`, 자료 제목·교육과정 등의 목록 정보는 `materials/records/`에 저장됩니다. 업로드 완료 콜백과 즉시 등록 요청이 같은 자료 ID를 사용하여 목록 중복을 방지합니다. 교육생은 공개 다운로드 링크를 통해 자료를 받습니다. 로그인 없는 공개 자료실이므로 개인정보·비공개 자료를 올리지 마세요.
+
+`npm start`는 기존 PC 디스크 저장 방식으로 로컬 미리보기를 실행합니다. 온라인 Blob 자료와 로컬 자료는 별개입니다. `npm test`는 인증 차단, 업로드 토큰의 크기·경로 제한, 위조 콜백 차단을 확인합니다.

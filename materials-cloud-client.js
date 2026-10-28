@@ -1,0 +1,24 @@
+import { upload } from '@vercel/blob/client';
+
+window.uploadMaterialToCloud = async function(file,metadata,password,onProgress) {
+  const pathname = `materials/files/${crypto.randomUUID()}/${file.name}`;
+  let blob;
+  try {
+    blob = await upload(pathname,file,{
+      access:'public', contentType:'application/octet-stream',
+      handleUploadUrl:'/api/materials-upload',
+      headers:{Authorization:`Bearer ${password}`},
+      clientPayload:JSON.stringify(metadata),
+      onUploadProgress:event=>onProgress(Math.round(event.percentage)),
+    });
+  } catch {
+    throw Error('업로드하지 못했습니다. 관리자 비밀번호와 Vercel 저장소 연결을 확인해 주세요.');
+  }
+  // Register immediately as well as in the signed callback, so a slow webhook
+  // does not prevent the teacher from seeing the uploaded file.
+  const response = await fetch('/api/materials',{
+    method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${password}`},
+    body:JSON.stringify({...metadata,pathname:blob.pathname}),
+  });
+  await window.readMaterialsResponse(response);
+};
