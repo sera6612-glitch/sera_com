@@ -32,7 +32,7 @@ Sites 제작 스킬은 확인했으나 해당 설치의 project-setup/portable.m
 파일은 기본적으로 `data/materials/`에 영구 저장됩니다. `MATERIALS_DIR`로 별도 디스크 경로를 지정할 수 있습니다. 실제 운영은 HTTPS와 영구 디스크를 지원하는 Node.js 서버에서 실행하고 이 폴더를 백업하세요. 외부 접속 시 `HOST=0.0.0.0`, 필요 시 `PORT`를 지정합니다. 업로드는 파일당 20MB이며 실행파일과 HTML 등은 차단합니다. 관리자 비밀번호를 아는 사람만 파일을 올릴 수 있고 등록된 모든 자료는 공개됩니다.
 
 ### Vercel 온라인 자료실
-Vercel에서는 로컬 디스크 대신 Public Vercel Blob을 사용합니다. 프로젝트에 연결한 저장소의 `BLOB_READ_WRITE_TOKEN`과 직접 설정한 `MATERIALS_ADMIN_PASSWORD`가 Production 환경에 있어야 합니다. 환경변수 변경 후 다시 배포하세요. 비밀값을 코드나 Git에 저장하지 마세요.
+Vercel에서는 로컬 디스크 대신 Public Vercel Blob을 사용합니다. 프로젝트에 연결된 저장소의 OIDC 인증(`BLOB_STORE_ID`, Vercel에서 자동 제공되는 OIDC 자격증명)과 `BLOB_WEBHOOK_PUBLIC_KEY`로 업로드할 수 있습니다. OIDC 연결에는 별도 `BLOB_READ_WRITE_TOKEN`이 필요하지 않습니다. 관리자 인증용 `MATERIALS_ADMIN_PASSWORD`는 Production 환경에 설정하세요. 기존 읽기·쓰기 토큰 방식도 지원합니다. 환경변수 변경 후 다시 배포하세요. 비밀값을 코드나 Git에 저장하지 마세요.
 
 `npm run build`가 공개 파일만 `public/`에 복사하고 브라우저 업로드 도구를 생성합니다. `vercel.json`은 이 결과물과 `api/`의 서버 기능을 함께 배포하도록 설정합니다. Vercel 프로젝트의 Framework Preset은 Other로 두고 별도 설정이 있다면 Build Command는 `npm run build`, Output Directory는 `public`으로 맞추세요.
 

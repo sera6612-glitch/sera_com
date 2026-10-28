@@ -1,4 +1,4 @@
-import { upload } from '@vercel/blob/client';
+import { upload, uploadPresigned } from '@vercel/blob/client';
 
 window.uploadMaterialToCloud = async function(file,metadata,password,onProgress) {
   // The Blob SDK hides token endpoint error responses. Check our prerequisites
@@ -7,11 +7,14 @@ window.uploadMaterialToCloud = async function(file,metadata,password,onProgress)
     method:'POST', headers:{'Content-Type':'application/json',Authorization:`Bearer ${password}`},
     body:JSON.stringify({type:'materials.check-upload',metadata}),
   });
-  await window.readMaterialsResponse(check);
-  const pathname = `materials/files/${crypto.randomUUID()}/${file.name}`;
+  const configuration=await window.readMaterialsResponse(check);
+  const uploadFile=configuration.uploadMethod==='presigned'?uploadPresigned:upload;
+  // Keep signed-token scopes ASCII; some SDK versions decode base64 JSON with
+  // atob(), which otherwise changes Korean filenames into different characters.
+  const pathname = `materials/files/${crypto.randomUUID()}/${encodeURIComponent(file.name)}`;
   let blob;
   try {
-    blob = await upload(pathname,file,{
+    blob = await uploadFile(pathname,file,{
       access:'public', contentType:'application/octet-stream',
       handleUploadUrl:'/api/materials-upload',
       headers:{Authorization:`Bearer ${password}`},
