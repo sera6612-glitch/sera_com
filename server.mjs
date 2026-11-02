@@ -11,7 +11,7 @@ http.createServer(async(req,res)=>{try{
  if(url.pathname.startsWith('/api/materials')) return await materials(req,res,url);
  const pathname=decodeURIComponent(url.pathname);
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
- const allowed=pathname==='/' || ['/index.html','/styles.css','/materials.js','/blog-news.js','/robots.txt','/sitemap.xml','/naver10a30ca28befd8774d1ddaa6988805bd.html','/google643b74a032a8eac1.html'].includes(pathname) || pathname.startsWith('/assets/');
+ const allowed=pathname==='/' || ['/index.html','/styles.css','/friendly.css','/smooth-scroll.js','/materials.js','/blog-news.js','/robots.txt','/sitemap.xml','/naver10a30ca28befd8774d1ddaa6988805bd.html','/google643b74a032a8eac1.html'].includes(pathname) || pathname.startsWith('/assets/');
  const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
  if(!allowed || !file.startsWith(root+path.sep) || !types[path.extname(file)]){res.writeHead(404);return res.end('Not found');}
  const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)],'X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:data);

@@ -1,6 +1,7 @@
 node_modules/
 public/
 .vercel/
+.playwright-results/
 data/materials/
 .env
 .env.*

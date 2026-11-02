@@ -8,15 +8,16 @@
     if(document.querySelector('dialog[open]'))lenis.stop();else lenis.start();
   }
   function configure(){
+    document.documentElement.style.scrollPaddingTop=`${headerOffset()}px`;
     if(preference.matches){lenis?.destroy();lenis=undefined;return;}
     if(!lenis){
-      lenis=new window.Lenis({autoRaf:true,lerp:0.09,smoothWheel:true,syncTouch:false,anchors:{offset:-headerOffset()},prevent:node=>Boolean(node.closest?.('dialog,[data-lenis-prevent]'))});
+      lenis=new window.Lenis({autoRaf:true,lerp:0.09,smoothWheel:true,syncTouch:false,anchors:true,prevent:node=>Boolean(node.closest?.('dialog,[data-lenis-prevent]'))});
       syncDialogs();
     }
   }
   const observer=new MutationObserver(syncDialogs);
   observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
-  const resize=()=>{if(lenis){lenis.options.anchors.offset=-headerOffset();lenis.resize();}};
+  const resize=()=>{document.documentElement.style.scrollPaddingTop=`${headerOffset()}px`;lenis?.resize();};
   preference.addEventListener('change',configure);
   window.addEventListener('resize',resize,{passive:true});
   window.addEventListener('pagehide',()=>{lenis?.destroy();lenis=undefined;});
