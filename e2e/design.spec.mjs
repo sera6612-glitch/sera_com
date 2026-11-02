@@ -15,10 +15,11 @@ test('desktop design, smooth anchors and three contact columns',async({page})=>{
   await expect(page.locator('.hero-photo figcaption')).toHaveText('교육 이미지 · AI');
   const hero=await Promise.all(['.hero-inner>div:first-child','.hero-visual'].map(selector=>page.locator(selector).boundingBox()));
   expect(hero[1].x).toBeGreaterThan(hero[0].x+hero[0].width-1);
-  expect(hero[1].width).toBeGreaterThan(800);
+  expect(hero[1].width).toBeLessThan(700);
+  await expect(page.locator('.hero-shortcuts')).toHaveCount(0);
   expect(await page.locator('.hero-photo img').evaluate(node=>getComputedStyle(node).transform)).toBe('matrix(-1, 0, 0, 1, 0, 0)');
   expect(await page.locator('.hero-photo figcaption').evaluate(node=>getComputedStyle(node).transform)).toBe('none');
-  expect(await page.locator('.hero-inner').evaluate(node=>parseFloat(getComputedStyle(node).paddingTop))).toBe(28);
+  expect(await page.locator('.hero-inner').evaluate(node=>parseFloat(getComputedStyle(node).paddingTop))).toBe(64);
   expect(await page.locator('.hero .button').evaluate(node=>getComputedStyle(node).backgroundColor)).toBe('rgb(118, 185, 0)');
   expect(await page.locator('.hero').evaluate(node=>getComputedStyle(node).backgroundColor)).toBe('rgb(0, 0, 0)');
   expect(await page.locator('body').evaluate(node=>getComputedStyle(node).backgroundColor)).toBe('rgb(255, 255, 255)');
