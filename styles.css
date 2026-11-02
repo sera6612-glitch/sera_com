@@ -42,3 +42,8 @@
 
 /* Weekly class hours beside the academy address. */
 .class-hours{border-top:1px solid #315064;margin-top:26px;padding-top:20px}.class-hours h3{color:var(--mint);font-size:18px;margin:0 0 16px}.class-hours dl{margin:0}.class-hours dl>div{display:grid;grid-template-columns:60px minmax(0,1fr);gap:16px;padding:10px 0;border-bottom:1px solid #315064}.class-hours dl>div:last-child{border-bottom:0}.class-hours dt{font-weight:700;color:white}.class-hours dd{margin:0;color:#d2e0e6;font-size:15px}.class-hours dd span{display:block}.class-hours dd small{font-size:12px;color:#a7bfcc;margin-top:3px}.class-hours dd.hours-closed{color:var(--mint)}
+
+/* Consultation, directions and class hours in three columns. */
+.contact-grid{grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr));gap:32px;align-items:start}.contact-grid>div{min-width:0}.contact-grid .visit-card{padding-left:28px}.contact-grid>.class-hours{min-width:0;border-top:0;border-left:1px solid #315064;margin:0;padding:5px 0 0 28px}.class-hours dl>div{grid-template-columns:45px minmax(0,1fr);gap:12px}.class-hours dd{font-variant-numeric:tabular-nums}
+@media(min-width:721px) and (max-width:980px){.contact-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}.contact-grid>div:first-child{grid-column:1/-1}.contact-grid .visit-card{border-left:0;padding-left:0}}
+@media(max-width:720px){.contact-grid{grid-template-columns:minmax(0,1fr);gap:32px}.contact-grid .visit-card,.contact-grid>.class-hours{border-left:0;border-top:1px solid #315064;margin:0;padding:28px 0 0}}
