@@ -2,7 +2,7 @@ import { mkdir, copyFile, cp, readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 
 await mkdir('public',{recursive:true});
-for (const file of ['index.html','styles.css','materials.js','robots.txt','sitemap.xml','naver10a30ca28befd8774d1ddaa6988805bd.html','google643b74a032a8eac1.html']) {
+for (const file of ['index.html','styles.css','materials.js','blog-news.js','robots.txt','sitemap.xml','naver10a30ca28befd8774d1ddaa6988805bd.html','google643b74a032a8eac1.html']) {
   await copyFile(file,`public/${file}`);
 }
 await cp('assets','public/assets',{recursive:true});
