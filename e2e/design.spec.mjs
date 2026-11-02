@@ -10,7 +10,16 @@ test('desktop design, smooth anchors and three contact columns',async({page})=>{
   await page.goto('/');
   await expect(page.locator('html')).toHaveClass(/lenis/);
   await expect(page.locator('.hero h1')).toBeVisible();
-  await page.screenshot({path:'.playwright-results/friendly-homepage.png'});
+  await expect(page.locator('.hero-photo img')).toBeVisible();
+  await expect.poll(()=>page.locator('.hero-photo img').evaluate(node=>node.complete && node.naturalWidth===1611 && node.naturalHeight===976)).toBe(true);
+  await expect(page.locator('.hero-photo figcaption')).toHaveText('교육 이미지 · AI');
+  const hero=await Promise.all(['.hero-inner>div:first-child','.hero-visual'].map(selector=>page.locator(selector).boundingBox()));
+  expect(hero[1].x).toBeGreaterThan(hero[0].x+hero[0].width-1);
+  expect(await page.locator('.hero .button').evaluate(node=>getComputedStyle(node).backgroundColor)).toBe('rgb(118, 185, 0)');
+  expect(await page.locator('.hero').evaluate(node=>getComputedStyle(node).backgroundColor)).toBe('rgb(0, 0, 0)');
+  expect(await page.locator('body').evaluate(node=>getComputedStyle(node).backgroundColor)).toBe('rgb(255, 255, 255)');
+  expect(await findSmallText(page)).toEqual([]);
+  await page.screenshot({path:'.playwright-results/final-blackgreen-homepage.png'});
   await page.locator('header nav a[href="#courses"]').click();
   await expect.poll(()=>page.locator('#courses').evaluate(node=>Math.round(node.getBoundingClientRect().top))).toBeGreaterThan(90);
   await expect.poll(()=>page.locator('#courses').evaluate(node=>Math.round(node.getBoundingClientRect().top))).toBeLessThan(140);
@@ -35,10 +44,22 @@ test('mobile layout and reduced-motion preference keep native scrolling usable',
   await page.goto('/');
   await expect(page.locator('html')).not.toHaveClass(/lenis/);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({path:'.playwright-results/friendly-mobile.png'});
+  await expect(page.locator('.hero-photo img')).toBeVisible();
+  await expect.poll(()=>page.locator('.hero-photo img').evaluate(node=>node.complete && node.naturalWidth===1611)).toBe(true);
+  const hero=await Promise.all(['.hero-inner>div:first-child','.hero-visual'].map(selector=>page.locator(selector).boundingBox()));
+  expect(hero[1].y).toBeGreaterThan(hero[0].y+hero[0].height);
+  expect(await findSmallText(page)).toEqual([]);
+  await page.screenshot({path:'.playwright-results/final-blackgreen-mobile.png'});
   await page.locator('header nav a[href="#visit"]').click();
   const boxes=await Promise.all(['.visit-card','.class-hours'].map(selector=>page.locator(selector).boundingBox()));
   expect(boxes[1].y).toBeGreaterThan(boxes[0].y+boxes[0].height);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await expect(page.locator('html')).toHaveClass(/lenis/);
 });
+
+async function findSmallText(page){
+  return page.evaluate(()=>[...document.querySelectorAll('body *')].filter(node=>{
+    const text=[...node.childNodes].some(child=>child.nodeType===Node.TEXT_NODE && child.textContent.trim());
+    return text && node.getClientRects().length && getComputedStyle(node).visibility!=='hidden' && parseFloat(getComputedStyle(node).fontSize)<11;
+  }).map(node=>({text:node.textContent.trim().slice(0,50),size:getComputedStyle(node).fontSize})));
+}
