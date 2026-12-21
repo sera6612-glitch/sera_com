@@ -43,6 +43,26 @@ test('desktop design, smooth anchors and three contact columns',async({page})=>{
   await expect(page.locator('html')).not.toHaveClass(/lenis-stopped/);
   expect(errors).toEqual([]);
 });
+test('academy news follows courses and course cards open their matching blog posts',async({page,context})=>{
+  await context.route('https://blog.naver.com/sera_com/**',route=>route.fulfill({body:'Blog post'}));
+  await page.goto('/');
+  await expect(page.locator('header nav a').nth(1)).toHaveText('학원 소식');
+  await expect(page.locator('#courses + section')).toHaveAttribute('id','news');
+
+  const posts=['224515866832','224515819744','224525009925','224418033868'];
+  const cards=page.locator('#courses .course');
+  await expect(cards).toHaveCount(posts.length);
+  for(const [index,post] of posts.entries()){
+    const card=cards.nth(index);
+    await expect(card.locator('.course-phone-link')).toHaveAttribute('href','tel:0632411126');
+    const popupPromise=page.waitForEvent('popup');
+    await card.locator('h3').click({force:true});
+    const popup=await popupPromise;
+    await expect(popup).toHaveURL(`https://blog.naver.com/sera_com/${post}`);
+    await popup.close();
+  }
+});
+
 test('mobile layout and reduced-motion preference keep native scrolling usable',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.emulateMedia({reducedMotion:'reduce'});

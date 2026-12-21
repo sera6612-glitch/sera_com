@@ -59,5 +59,19 @@ html.lenis{scroll-behavior:auto!important}
 .button,.button.small,.button.mint,.button:hover,.button.small:hover,.button.mint:hover,.contact .button.mint,.contact .button.mint:hover,.learning-callout .button,.learning-callout .button:hover{color:#000}.hero{background:#000}.hero .eyebrow,.hero h1 em{color:#76b900}.hero .intro{color:#d0d0d0}.hero-note{color:#a7a7a7}.hero-shortcuts{background:#1a1a1a;border-color:#393939}.hero-shortcuts a{border-right-color:#393939}.hero-shortcuts span,.hero-shortcuts a:hover{color:#76b900}.hero-photo figcaption{background:#000c;color:#fff;font-size:11px}.course.green{background:#000;border-color:#5e5e5e}.course.green>a{color:#76b900}.course.green .number,.course.green .course-contact-label small{color:#a7a7a7}.learning-callout,footer{background:#000}footer a:hover{color:#76b900}footer p,.footer-bottom{color:#cacacb}.footer-bottom{border-color:#393939}
 @media(max-width:720px){.hero-photo figcaption,.brand small,.topline,.course .number{font-size:11px}}
 
+.course-blog-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.course-blog-link:hover > span:first-child,
+.course-blog-link:focus-visible > span:first-child {
+  text-decoration: underline;
+}
+.course > .course-phone-link {
+  position: relative;
+  margin-top: 12px;
+}
+
 /* Restore balanced spacing; retain photo-only horizontal mirroring. */
 .hero .hero-photo img{transform:scaleX(-1)}
