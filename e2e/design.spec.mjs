@@ -56,9 +56,9 @@ test('section order follows the menu and course cards open their matching blog p
   const posts=['224515866832','224515819744','224525009925','224418033868'];
   const cards=page.locator('#courses .course');
   await expect(cards).toHaveCount(posts.length);
+  await expect(cards.locator('a[href^="tel:"]')).toHaveCount(0);
   for(const [index,post] of posts.entries()){
     const card=cards.nth(index);
-    await expect(card.locator('.course-phone-link')).toHaveAttribute('href','tel:0632411126');
     const popupPromise=page.waitForEvent('popup');
     await card.locator('h3').click({force:true});
     const popup=await popupPromise;
