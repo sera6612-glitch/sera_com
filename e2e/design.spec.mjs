@@ -46,7 +46,9 @@ test('desktop design, smooth anchors and three contact columns',async({page})=>{
 test('academy news follows courses and course cards open their matching blog posts',async({page,context})=>{
   await context.route('https://blog.naver.com/sera_com/**',route=>route.fulfill({body:'Blog post'}));
   await page.goto('/');
-  await expect(page.locator('header nav a').nth(1)).toHaveText('학원 소식');
+  const menu = page.locator('header nav a');
+  await expect(menu.nth(1)).toHaveText('시작하기 전, 궁금한 이야기');
+  await expect(menu.nth(2)).toHaveText('학원 소식');
   await expect(page.locator('#courses + section')).toHaveAttribute('id','news');
 
   const posts=['224515866832','224515819744','224525009925','224418033868'];
@@ -75,6 +77,9 @@ test('mobile layout and reduced-motion preference keep native scrolling usable',
   expect(hero[1].y).toBeGreaterThan(hero[0].y+hero[0].height);
   expect(await findSmallText(page)).toEqual([]);
   await page.screenshot({path:'.playwright-results/final-blackgreen-mobile.png'});
+  await page.locator('header nav a').nth(1).click();
+  await expect(page).toHaveURL(/#faq$/);
+  await expect(page.locator('#faq-title')).toBeInViewport();
   await page.locator('header nav a[href="#visit"]').click();
   const boxes=await Promise.all(['.visit-card','.class-hours'].map(selector=>page.locator(selector).boundingBox()));
   expect(boxes[1].y).toBeGreaterThan(boxes[0].y+boxes[0].height);
