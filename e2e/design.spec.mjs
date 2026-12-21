@@ -3,6 +3,7 @@ import {test,expect} from '@playwright/test';
 test.beforeEach(async({page})=>{
   await page.route('**/api/materials',route=>route.fulfill({json:[]}));
   await page.route('**/api/blog-news',route=>route.fulfill({status:503,json:{error:'offline preview'}}));
+  await page.route('**/api/blog-stories',route=>route.fulfill({status:503,json:{error:'offline preview'}}));
 });
 test('desktop design, smooth anchors and three contact columns',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -63,6 +64,24 @@ test('academy news follows courses and course cards open their matching blog pos
     await expect(popup).toHaveURL(`https://blog.naver.com/sera_com/${post}`);
     await popup.close();
   }
+});
+
+test('education stories refresh from the lecture category and preserve the review invitation',async({page})=>{
+  await page.goto('/');
+  const section=page.locator('#stories');
+  const cards=section.locator('[data-story-post]');
+  await expect(section.locator('#blog-stories-status')).toBeVisible();
+  await expect(cards.first()).toContainText('전주페이퍼 AI 안전관리 교육');
+
+  await page.route('**/api/blog-stories',route=>route.fulfill({json:{posts:[
+    {id:'321',title:'새 교육 사례',dateLabel:'1시간 전'},
+    {id:'320',title:'이전 교육 사례',dateLabel:'2026. 12. 14.'},
+  ]}}));
+  await page.reload();
+  await expect(cards.locator('h3')).toHaveText(['새 교육 사례','이전 교육 사례']);
+  await expect(cards.first().locator('a')).toHaveAttribute('href','https://blog.naver.com/sera_com/321');
+  await expect(section.locator('.review-invite')).toContainText('여러분의 배움을 들려주세요');
+  await expect(section.locator('#blog-stories-status')).toBeHidden();
 });
 
 test('mobile layout and reduced-motion preference keep native scrolling usable',async({page})=>{

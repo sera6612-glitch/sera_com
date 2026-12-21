@@ -3,11 +3,35 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import handler from '../api/blog-news.mjs';
+import storiesHandler from '../api/blog-stories.mjs';
 
-async function call(method='GET'){
+async function call(method='GET',endpoint=handler){
  const res={writeHead(status,headers){this.status=status;this.headers=headers;},end(body){this.data=JSON.parse(body);}};
- await handler({method},res);return res;
+ await endpoint({method},res);return res;
 }
+test('lecture category endpoint returns only the two newest distinct lecture posts',async()=>{
+ const original=globalThis.fetch;
+ const post={categoryNo:'65',logNo:'123',title:'Python+%26+Excel',addDate:'1시간 전'};
+ const postList=[{...post,categoryNo:'60',logNo:'111'},post,post,
+  {...post,logNo:'122',title:'%ED%8C%8C%EC%9D%B4%EC%8D%AC',addDate:'2026. 12. 14.'},
+  {...post,logNo:'121'}];
+ const body=JSON.stringify({resultCode:'S',postList,pagingHtml:"<a href='#'>"}).replaceAll("'", "\\'");
+ globalThis.fetch=async(url,options)=>{
+  assert.equal(new URL(url).searchParams.get('categoryNo'),'65');
+  assert.equal(options.cache,'no-store');
+  return new Response(body);
+ };
+ try{
+  const result=await call('GET',storiesHandler);
+  assert.equal(result.status,200);
+  assert.deepEqual(result.data.posts,[
+   {id:'123',title:'Python & Excel',dateLabel:'1시간 전'},
+   {id:'122',title:'파이썬',dateLabel:'2026. 12. 14.'},
+  ]);
+  globalThis.fetch=async()=>new Response('<html>unavailable</html>');
+  assert.equal((await call('GET',storiesHandler)).status,503);
+ }finally{globalThis.fetch=original;}
+});
 test('RSS endpoint requests the official feed on each visit and disables response caching',async()=>{
  const original=globalThis.fetch;const calls=[];
  globalThis.fetch=async(url,options)=>{calls.push({url,options});return new Response('<?xml version="1.0"?><rss><channel/></rss>');};
@@ -36,7 +60,7 @@ class Element{
 async function visit(items,{failure=false,parseError=false}={}){
  const container=new Element();const old=new Element();container.append(old);const note=new Element();
  const feed={querySelector:()=>parseError?{}:null,querySelectorAll:()=>items.map(item=>({querySelector:tag=>item[tag]===undefined?null:{textContent:item[tag]}}))};
- const context=vm.createContext({document:{querySelector:selector=>selector==='#blog-news-list'?container:note,createElement:()=>new Element()},DOMParser:class{parseFromString(){return feed;}},fetch:async()=>failure?new Response('error',{status:503}):new Response(JSON.stringify({rss:'<rss/>'})),AbortSignal,URL,Intl,Date,Error,Set});
+ const context=vm.createContext({document:{querySelector:selector=>({'#blog-news-list':container,'#blog-news-status':note})[selector]??null,createElement:()=>new Element()},DOMParser:class{parseFromString(){return feed;}},fetch:async()=>failure?new Response('error',{status:503}):new Response(JSON.stringify({rss:'<rss/>'})),AbortSignal,URL,Intl,Date,Error,Set});
  vm.runInContext(source,context);await new Promise(resolve=>setImmediate(resolve));return {container,old,note};
 }
 test('latest blog posts are sorted, limited, safely displayed and linked to individual official posts',async()=>{

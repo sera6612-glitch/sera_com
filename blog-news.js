@@ -50,3 +50,42 @@
   }
   refresh();
 })();
+
+(async () => {
+  const grid = document.querySelector('#blog-stories-list');
+  const status = document.querySelector('#blog-stories-status');
+  const review = grid?.querySelector('.review-invite');
+  if (!status || !review) return;
+
+  try {
+    const response = await fetch('/api/blog-stories', {cache: 'no-store', signal: AbortSignal.timeout(10000)});
+    if (!response.ok) throw new Error('Blog category unavailable');
+    const {posts} = await response.json();
+    if (!Array.isArray(posts) || !posts.length) throw new Error('No lecture posts');
+
+    const cards = posts.map(post => {
+      if (!/^\d+$/.test(post.id) || typeof post.title !== 'string' || typeof post.dateLabel !== 'string') {
+        throw new Error('Invalid lecture post');
+      }
+      const card = document.createElement('article');
+      card.setAttribute('data-story-post', '');
+      const date = document.createElement('span');
+      date.textContent = `강의/강의자료 · ${post.dateLabel}`;
+      const title = document.createElement('h3');
+      title.textContent = post.title;
+      const link = document.createElement('a');
+      link.href = `https://blog.naver.com/sera_com/${post.id}`;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = '블로그 글 보기 ↗';
+      card.append(date, title, link);
+      return card;
+    });
+
+    for (const previous of grid.querySelectorAll('[data-story-post]')) previous.remove();
+    review.before(...cards);
+  } catch {
+    status.hidden = false;
+    status.textContent = '최신 글을 불러오지 못했습니다. 제목을 누르면 블로그 글 목록을 볼 수 있습니다.';
+  }
+})();

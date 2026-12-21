@@ -3,11 +3,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { materials } from './materials-server.mjs';
 import blogNews from './api/blog-news.mjs';
+import blogStories from './api/blog-stories.mjs';
 const root=process.cwd();
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.txt':'text/plain; charset=utf-8','.xml':'application/xml; charset=utf-8'};
 http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');
  if(url.pathname==='/api/blog-news')return await blogNews(req,res);
+ if(url.pathname==='/api/blog-stories')return await blogStories(req,res);
  if(url.pathname.startsWith('/api/materials')) return await materials(req,res,url);
  const pathname=decodeURIComponent(url.pathname);
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
