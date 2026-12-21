@@ -44,13 +44,14 @@ test('desktop design, smooth anchors and three contact columns',async({page})=>{
   await expect(page.locator('html')).not.toHaveClass(/lenis-stopped/);
   expect(errors).toEqual([]);
 });
-test('academy news follows courses and course cards open their matching blog posts',async({page,context})=>{
+test('section order follows the menu and course cards open their matching blog posts',async({page,context})=>{
   await context.route('https://blog.naver.com/sera_com/**',route=>route.fulfill({body:'Blog post'}));
   await page.goto('/');
   const menu = page.locator('header nav a');
   await expect(menu.nth(1)).toHaveText('시작하기 전, 궁금한 이야기');
   await expect(menu.nth(2)).toHaveText('학원 소식');
-  await expect(page.locator('#courses + section')).toHaveAttribute('id','news');
+  await expect(page.locator('#courses + #faq + section')).toHaveAttribute('id','news');
+  await expect(page.locator('#faq details')).toHaveCount(4);
 
   const posts=['224515866832','224515819744','224525009925','224418033868'];
   const cards=page.locator('#courses .course');
